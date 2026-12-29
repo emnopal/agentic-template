@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Bootstrap and update the agentic workspace for AGY, Gemini CLI, Claude Code, Codex, and OpenCode.
 # Usage: ./scripts/install-agentic.sh [--local-only]
+#
+# Repositories and npm packages are pinned. To update one, review the upstream diff,
+# check it for advisories (https://osv.dev), then change its pin below.
+# Not pinned: rtk (Homebrew core has no version pin) and claude-plugins-official
+# (Claude Code accepts that marketplace only from Anthropic's GitHub repository).
 
 set -euo pipefail
 
@@ -16,37 +21,49 @@ SKILLS_DIR="$ROOT_DIR/.skills"
 SOURCES_DIR="$SKILLS_DIR/.sources"
 mkdir -p "$SOURCES_DIR"
 
+CODEGRAPH_VERSION="1.6.7"
+CAVEMAN_VERSION="5.1.0"
+PONYTAIL_NPM_VERSION="5.4.0"
+
+# Run an optional step. Show its output, and warn instead of stopping when it fails.
+try() {
+  "$@" || echo "  [warn] Failed: $*"
+}
+
 # Ensure multi-agent relative symlinks stay intact.
 mkdir -p "$ROOT_DIR/.claude" "$ROOT_DIR/.agents"
 ln -sfn ../.skills "$ROOT_DIR/.claude/skills"
 ln -sfn ../.rules "$ROOT_DIR/.agents/rules"
 ln -sfn ../.skills "$ROOT_DIR/.agents/skills"
 
-# 1. Clone or update all 8 required repositories into .skills/.sources/
+# 1. Check out all 8 required repositories at their pinned commits in .skills/.sources/
 REPOS=(
-  "miqdadbadjuber/anti-slop"
-  "rtk-ai/rtk"
-  "colbymchenry/codegraph"
-  "juliusbrussee/caveman"
-  "anthropics/claude-plugins-official"
-  "dietrichgebert/ponytail"
-  "vercel-labs/agent-skills"
-  "mattpocock/skills"
+  "miqdadbadjuber/anti-slop 52d3fb00f8a7b66d34e0fdafd381920914e59c41"
+  "rtk-ai/rtk 71ee8894753c3069f1d7170af8018e20cae2e998"
+  "colbymchenry/codegraph c0cf8180a8b519dff4b5ffdc075dd1e5fff50f9b"
+  "juliusbrussee/caveman 95227c7c981aa64e97c2398cb3d704e2612fe4b7"
+  "anthropics/claude-plugins-official c9308d8f85c0dd11919e9c9620743e5246980241"
+  "dietrichgebert/ponytail c01848810e995f356b91dfcf5d1d24fa8c5dda67"
+  "vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97"
+  "mattpocock/skills 558baad362af1352fb24c7998d758ba15ed8d581"
 )
 
 echo "==> Syncing 8 agentic repositories..."
-for slug in "${REPOS[@]}"; do
-  name="${slug//\//__}"
-  target="$SOURCES_DIR/$name"
-  url="https://github.com/${slug}.git"
-  if [[ -d "$target/.git" ]]; then
-    echo "  [update] $slug"
-    git -C "$target" pull --ff-only --quiet || echo "  [warn] Could not fast-forward $slug; keeping local copy."
-  else
-    echo "  [clone]  $slug"
-    rm -rf "$target"
-    git clone --depth 1 --quiet "$url" "$target"
+for entry in "${REPOS[@]}"; do
+  read -r slug commit <<< "$entry"
+  target="$SOURCES_DIR/${slug//\//__}"
+  if [[ ! -d "$target/.git" ]]; then
+    git init --quiet "$target"
   fi
+  if ! git -C "$target" cat-file -e "$commit^{commit}" 2>/dev/null; then
+    git -C "$target" fetch --depth 1 --quiet "https://github.com/${slug}.git" "$commit"
+  fi
+  git -C "$target" checkout --detach --quiet "$commit"
+  if [[ "$(git -C "$target" rev-parse HEAD)" != "$commit" || -n "$(git -C "$target" status --porcelain)" ]]; then
+    echo "  [error] $slug does not match its pinned commit $commit. Check $target." >&2
+    exit 1
+  fi
+  echo "  [pinned] $slug ${commit:0:12}"
 done
 
 # 2. Link every discovered SKILL.md folder one level deep into .skills/<skill-name>
@@ -91,15 +108,15 @@ echo "==> Setting up CodeGraph..."
 if ! command -v codegraph >/dev/null 2>&1; then
   if [[ "$LOCAL_ONLY" -eq 0 ]] && command -v npm >/dev/null 2>&1; then
     echo "  Installing codegraph CLI via npm..."
-    npm install -g @colbymchenry/codegraph || true
+    try npm install -g --ignore-scripts "@colbymchenry/codegraph@$CODEGRAPH_VERSION"
   fi
 fi
 
 if command -v codegraph >/dev/null 2>&1; then
   if [[ "$LOCAL_ONLY" -eq 0 ]]; then
-    codegraph install --yes --init || codegraph init || true
+    codegraph install --yes --init || try codegraph init
   else
-    codegraph init || true
+    try codegraph init
   fi
 else
   echo "  [warn] codegraph CLI not found in PATH. Install Node/npm and re-run."
@@ -110,27 +127,27 @@ echo "==> Setting up RTK and Caveman..."
 if ! command -v rtk >/dev/null 2>&1 && [[ "$LOCAL_ONLY" -eq 0 ]]; then
   if command -v brew >/dev/null 2>&1; then
     echo "  Installing rtk via Homebrew..."
-    brew install rtk || true
+    try brew install rtk
   fi
 fi
 
 if command -v rtk >/dev/null 2>&1 && [[ "$LOCAL_ONLY" -eq 0 ]]; then
-  rtk init -g --opencode >/dev/null 2>&1 || true
-  rtk init -g --agent antigravity >/dev/null 2>&1 || true
-  rtk init -g --gemini >/dev/null 2>&1 || true
+  try rtk init -g --opencode
+  try rtk init -g --agent antigravity
+  try rtk init -g --gemini
   echo "  Configured RTK hooks for Claude, OpenCode, AGY, and Gemini."
 fi
 
 if ! command -v caveman >/dev/null 2>&1 && [[ "$LOCAL_ONLY" -eq 0 ]]; then
   if command -v npm >/dev/null 2>&1; then
     echo "  Installing @caveman-ai/cli via npm..."
-    npm install -g @caveman-ai/cli || true
+    try npm install -g --ignore-scripts "@caveman-ai/cli@$CAVEMAN_VERSION"
   fi
 fi
 
 if command -v caveman >/dev/null 2>&1 && [[ "$LOCAL_ONLY" -eq 0 ]]; then
-  caveman mcp >/dev/null 2>&1 || true
-  caveman hooks >/dev/null 2>&1 || true
+  try caveman mcp
+  try caveman hooks
   echo "  Checked Caveman MCP and lifecycle hooks."
 fi
 
@@ -138,38 +155,39 @@ fi
 if [[ "$LOCAL_ONLY" -eq 0 ]]; then
   echo "==> Wiring native agent plugins where CLIs are installed..."
 
+  # Install from the pinned checkouts, so a plugin cannot change without a pin change.
+  PONYTAIL_DIR="$SOURCES_DIR/dietrichgebert__ponytail"
+  ANTISLOP_DIR="$SOURCES_DIR/miqdadbadjuber__anti-slop"
+
   if command -v agy >/dev/null 2>&1; then
-    agy plugin install https://github.com/dietrichgebert/ponytail >/dev/null 2>&1 || true
-    agy plugin install https://github.com/miqdadbadjuber/anti-slop >/dev/null 2>&1 || true
-    echo "  [agy]      ponytail & anti-slop checked"
+    echo "  [agy]"
+    try agy plugin install "$PONYTAIL_DIR"
+    try agy plugin install "$ANTISLOP_DIR"
   fi
 
   if command -v gemini >/dev/null 2>&1; then
-    gemini extensions install https://github.com/dietrichgebert/ponytail >/dev/null 2>&1 || true
-    echo "  [gemini]   ponytail extension checked"
+    echo "  [gemini]"
+    try gemini extensions install "$PONYTAIL_DIR"
   fi
 
+  # Local scope: the marketplace paths point into this repository.
   if command -v claude >/dev/null 2>&1; then
-    claude plugin marketplace add anthropics/claude-plugins-official >/dev/null 2>&1 || true
-    claude plugin install security-guidance@claude-plugins-official >/dev/null 2>&1 || true
-    claude plugin install skill-creator@claude-plugins-official >/dev/null 2>&1 || true
-    claude plugin marketplace add dietrichgebert/ponytail >/dev/null 2>&1 || true
-    claude plugin install ponytail@ponytail >/dev/null 2>&1 || true
-    claude plugin marketplace add miqdadbadjuber/anti-slop >/dev/null 2>&1 || true
-    claude plugin install antislop@anti-slop >/dev/null 2>&1 || true
-    echo "  [claude]   claude-plugins-official, ponytail & anti-slop checked"
+    echo "  [claude]"
+    try claude plugin marketplace add --scope local "$PONYTAIL_DIR"
+    try claude plugin install --scope local ponytail@ponytail
+    try claude plugin marketplace add --scope local "$ANTISLOP_DIR"
+    try claude plugin install --scope local antislop@anti-slop
+    try claude plugin marketplace add --scope local anthropics/claude-plugins-official
+    try claude plugin install --scope local security-guidance@claude-plugins-official
+    try claude plugin install --scope local skill-creator@claude-plugins-official
   fi
 
-  if command -v codex >/dev/null 2>&1; then
-    codex plugin marketplace add dietrichgebert/ponytail >/dev/null 2>&1 || true
-    codex plugin add ponytail@ponytail >/dev/null 2>&1 || true
-    codex plugin marketplace add mattpocock/skills >/dev/null 2>&1 || true
-    echo "  [codex]    ponytail & mattpocock/skills marketplaces checked"
-  fi
+  # Codex needs no plugin step: it reads the pinned skills through .agents/skills.
+  # The ponytail marketplace for Codex always installs the main branch.
 
   if command -v opencode >/dev/null 2>&1; then
-    opencode plugin add @dietrichgebert/ponytail >/dev/null 2>&1 || true
-    echo "  [opencode] @dietrichgebert/ponytail plugin checked"
+    echo "  [opencode]"
+    try opencode plugin add "@dietrichgebert/ponytail@$PONYTAIL_NPM_VERSION"
   fi
 fi
 
