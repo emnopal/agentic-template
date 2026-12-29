@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "languageStandard": "ASD-STE100",
+  "antislopMode": "during",
+  "autoInitCodegraph": true,
+  "paths": {
+    "rules": ".rules",
+    "skills": ".skills",
+    "plans": ".plans",
+    "tracker": ".tracker",
+    "docs": ".docs",
+    "claude": ".claude"
+  },
+  "supportedAgents": [
+    "agy",
+    "gemini",
+    "claude",
+    "codex",
+    "opencode"
+  ]
+}

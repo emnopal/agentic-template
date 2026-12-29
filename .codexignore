@@ -1,0 +1,15 @@
+.codegraph/
+.skills/.sources/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.venv/
+venv/
+__pycache__/
+*.log
+*.tsbuildinfo
