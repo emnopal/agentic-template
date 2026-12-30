@@ -9,10 +9,12 @@ A ready-to-use starter template for building software with AI coding agents. It 
 
 ## Option 1: Start a New Project
 
-1. Click **Use this template** on GitHub (or clone this repository) and open the project folder:
+1. Click **Use this template** on GitHub, or clone the files without the template `.git` history and start a fresh Git repository:
    ```bash
-   git clone https://github.com/emnopal/agentic-template.git my-project
+   git clone --depth 1 https://github.com/emnopal/agentic-template.git my-project
    cd my-project
+   rm -rf .git
+   git init
    ```
 2. Create your local environment file:
    ```bash

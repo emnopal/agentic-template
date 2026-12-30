@@ -1,6 +1,6 @@
 # Project Documentation (`.docs/`)
 
-Living documentation for humans and AI agents. Update matching files here in the same commit whenever behavior, commands, schemas, or settings change.
+Living documentation maintained for AI agents. Human-facing documentation stays in `docs/`, `documentation/`, or whichever folder the project owner uses. Humans may also use `.docs/` directly as their main documentation folder if preferred. Update the matching files here in the same commit whenever behavior, commands, schemas, or settings change.
 
 ## Document Map
 
