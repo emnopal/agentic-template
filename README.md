@@ -1,46 +1,65 @@
 # Agentic Project Template
 
-General-purpose repository template pre-configured for agentic software engineering across **AGY**, **Gemini CLI**, **Claude Code**, **Codex**, and **OpenCode**.
+A ready-to-use starter template for building software with AI coding agents. It works out of the box with **AGY**, **Gemini CLI**, **Claude Code**, **Codex**, and **OpenCode**.
 
-## Quick Start
+## Requirements
 
-1. Create a new repository from this template and enter the directory.
-2. Copy the environment template:
+- `git`
+- `node` and `npm` (used by skills and CodeGraph)
+
+## Option 1: Start a New Project
+
+1. Click **Use this template** on GitHub (or clone this repository) and open the project folder:
+   ```bash
+   git clone https://github.com/emnopal/agentic-template.git my-project
+   cd my-project
+   ```
+2. Create your local environment file:
    ```bash
    cp .env.example .env
    ```
-3. Run the agentic installer to fetch all skills, configure plugins, set `antislop` to `during`, and initialize CodeGraph:
+3. Run the setup script to install all skills, agent plugins, and CodeGraph:
    ```bash
    ./scripts/install-agentic.sh
    ```
-   Pass `--local-only` to skip global CLI/plugin registration and install only inside this repository.
+   *(Add `--local-only` if you only want to install files inside this project folder without changing global agent settings.)*
+4. Open your AI agent (`agy`, `gemini`, `claude`, `codex`, or `opencode`) and tell it what you want to build. The agent will read `AGENTS.md` and `CLAUDE.md` automatically, update your plans and docs, and track every change.
 
-## Workspace Layout
+## Option 2: Add to an Existing Project
 
-| Path | Purpose |
+Open your AI agent inside your existing project and paste this prompt:
+
+```text
+Adapt the agentic template from https://github.com/emnopal/agentic-template.git into this repository.
+
+1. Inspect existing files first. Do not read .env and do not delete or overwrite my current docs, rules, or code. Show a short plan if any folder conflicts.
+2. Copy the template folders (.claude, .agents, .skills, .rules, .plans, .tracker, .docs), config files (AGENTS.md, CLAUDE.md, opencode.json, .mcp.json, .codexignore), symlinks, and scripts/install-agentic.sh. Merge .gitignore and .env.example safely.
+3. Keep all template rules in .rules/01 through 07. Put any project-specific coding rules from my old AGENTS.md or CLAUDE.md into .rules/08-project.md and import it in CLAUDE.md.
+4. Run ./scripts/install-agentic.sh, index the codebase with CodeGraph, and fill .docs/ (CONTEXT.md, ARCHITECTURE.md, HOW-TO.md, RELEASE.md, HANDOVER.md, PRD.md) using real facts from this codebase. Put unknown items in .tracker/OPEN_QUESTIONS.md.
+5. Run existing tests and linters to verify nothing broke. Do not commit or push yet.
+```
+
+## Folder Guide
+
+| Folder or File | What It Does |
 | --- | --- |
-| `AGENTS.md` | Shared entry point loaded by `AGY`, `Gemini`, `Codex`, `OpenCode`, and imported by `CLAUDE.md`. |
-| `CLAUDE.md` | Claude Code entry point with automatic `@` imports for `AGENTS.md` and `.rules/*.md`. |
-| `.rules/` | Modular rules: `ASD-STE100`, CodeGraph auto-init, `antislop` (`DURING`), engineering, security, git, and tracking. |
-| `.skills/` | Project skills placed one level deep (`.skills/<skill-name>/SKILL.md`) for automatic multi-agent discovery. |
-| `.claude/` | Claude Code permissions (`settings.json`), slash commands (`/resume`, `/security-check`, `/wrap-up`), and checklists. |
-| `.agents/` | Multi-agent workspace manifests, MCP config, and links for `AGY`, `Gemini`, `Codex`, and `OpenCode`. |
-| `.plans/` | Task queue (`TASK_QUEUE.md`), active plans, immutable `original/` plans, and `changed/` deviation logs. |
-| `.tracker/` | AI progress table (`PROGRESS.md`), file change log (`CHANGELOG.md`), decisions (`DECISIONS.md`), and open questions. |
-| `.docs/` | Living documentation: `PRD.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `logic/`, `DESIGN.md`, `HOW-TO.md`, `HANDOVER.md`, `CHANGELOG.md`, and `RELEASE.md`. |
-| `opencode.json` | OpenCode configuration loading `.rules/*.md` and the CodeGraph MCP server. |
-| `.mcp.json` | Project MCP configuration for `codegraph serve --mcp`. |
-| `.codexignore` | Ignore rules keeping Codex context clean. |
+| `AGENTS.md` | Main instruction file read by `AGY`, `Gemini`, `Codex`, and `OpenCode`. |
+| `CLAUDE.md` | Main instruction file read by `Claude Code` (imports `AGENTS.md` and `.rules/`). |
+| `.rules/` | Rules that the AI follows on every task (clear writing, CodeGraph, anti-slop, code quality, security, Git, and docs). |
+| `.skills/` | Reusable AI skills placed one folder deep so every agent finds them automatically. |
+| `.plans/` | Task queue (`TASK_QUEUE.md`), active plans, original baseline plans, and recorded plan changes. |
+| `.tracker/` | Automatic log of AI progress, file changes, technical decisions, and open questions. |
+| `.docs/` | Project docs: `PRD.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `logic/` (formulas and business rules), `DESIGN.md`, `HOW-TO.md`, `HANDOVER.md`, `CHANGELOG.md`, and `RELEASE.md`. |
+| `.claude/` | Claude Code permissions, slash commands (`/resume`, `/security-check`, `/wrap-up`), and task checklists. |
+| `.agents/` | Shared settings and links for `AGY`, `Gemini`, `Codex`, and `OpenCode`. |
 
-## Installed Agentic Tooling
+## Tools Installed by `install-agentic.sh`
 
-`./scripts/install-agentic.sh` installs and wires:
-
-1. [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) (configured to **`during`** mode)
-2. [rtk-ai/rtk](https://github.com/rtk-ai/rtk)
-3. [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph) (auto-initialized at `.codegraph/`)
-4. [juliusbrussee/caveman](https://github.com/juliusbrussee/caveman)
-5. [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official)
-6. [dietrichgebert/ponytail](https://github.com/dietrichgebert/ponytail)
-7. [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)
-8. [mattpocock/skills](https://github.com/mattpocock/skills)
+1. [anti-slop](https://github.com/miqdadbadjuber/anti-slop): Stops generic AI UI and copy while the agent writes (`during` mode).
+2. [rtk](https://github.com/rtk-ai/rtk): Shrinks noisy terminal output to save tokens.
+3. [codegraph](https://github.com/colbymchenry/codegraph): Builds a local code graph (`.codegraph/`) so agents find code fast without guessing.
+4. [caveman](https://github.com/juliusbrussee/caveman): Compresses context and recovers exact tool output on demand.
+5. [claude-plugins-official](https://github.com/anthropics/claude-plugins-official): Official Claude plugins (`security-guidance` and `skill-creator`).
+6. [ponytail](https://github.com/dietrichgebert/ponytail): Enforces small, simple code changes without bloat.
+7. [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills): Web, UI, and browser engineering skills.
+8. [mattpocock/skills](https://github.com/mattpocock/skills): Planning, TDD, code review, domain modeling, and architecture skills.
